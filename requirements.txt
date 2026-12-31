@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+matplotlib
+pillow
+scikit-learn
+jupyterlab
+ipykernel
+torch
+torchvision
+ultralytics
+opencv-python
+lap

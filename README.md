@@ -1,0 +1,154 @@
+# SmartVision AI | Searchable traffic video
+
+**Find a vehicle track, identify the frame to review, and check the evidence behind the result.**
+
+A traffic analyst asks, *“In uav0000117_02622_v, what did the tracker record for ID 209?”* The relevant record points to **frame 172**. The tracker classified the object as a car and observed it in 90 frames between frames 108 and 198. A reviewer can go straight to that part of the clip to check the prediction.
+
+[![Track 209 highlighted among 84 track spans in one clip](assets/preview.gif)](assets/timeline.mp4)
+
+[Track timeline · MP4, 12 s](assets/timeline.mp4) · [Search comparison · MP4, 12 s](assets/wording.mp4) · [Offline demo](#try-it-locally) · [Research notebooks](notebooks/) · [Benchmark records](evidence/)
+
+Both videos visualize recorded results. The timeline shows first and last detections, including possible gaps. Notebook 03 generates an annotated video locally from the original frames.
+
+| Input | Tracking output | Search index | Evaluation |
+|---|---|---|---|
+| 7 VisDrone clips | 24,551 tracked boxes | 430 track records | 40 development prompts |
+| 2,846 frames | 537 clip-local IDs | 6 clips with retained tracks | 45 wording and control prompts |
+
+## Why build this?
+
+An object detector draws boxes on frames. An analyst needs to know which clip contains an event, whether multiple detections belong to one track, and where to inspect the evidence. Repeated track numbers across videos make a search for “track 1” ambiguous. A text search can also return plausible records for a question the camera data cannot answer.
+
+I built a local pipeline that preserves the link from each searchable record back to a clip and frame. Then I tested how often different search methods recover the intended source. **The most useful finding came from changing the wording of the same 18 requests.** A strict filter found a relevant source for all 18 templates and missed every paraphrase. Semantic memory recovered the same 12 requests under both wordings.
+
+## Try it locally
+
+From the repository root, run these commands with Python 3.12. Both use the standard library and the bundled prediction snapshot. They require no camera footage, GPU, account or model download.
+
+```bash
+python demo.py --clip uav0000117_02622_v --track 209
+python demo.py --audit
+```
+
+The first command looks up one exact record. The second recalculates five retrieval metrics from all 120 saved rankings and checks them against the [original metrics](evidence/metrics.csv). A mismatch fails the check.
+
+```text
+TF-IDF       32/36 hits   2/4 empty controls
+Hindsight    30/36 hits   0/4 empty controls
+Hybrid       21/36 hits   4/4 empty controls
+```
+
+Try changing the track to 99999. The lookup reports that no retained record exists for that clip and ID. A missing record alone cannot tell us whether a vehicle was absent or the tracker missed it.
+
+## How the system works
+
+```mermaid
+flowchart TD
+    A[VisDrone frames] --> B[YOLO11s detections]
+    B --> C[ByteTrack within each clip]
+    C --> D[Line crossings on one road]
+    C --> E[Track summaries across clips]
+    D --> F[SQLite and JSONL]
+    E --> F
+    F --> G[TF-IDF text index]
+    F --> H[Hindsight memory]
+    F --> I[SQL filters]
+    Q[English question] --> J[Rules or local Qwen3]
+    J --> I
+    Q --> G
+    Q --> H
+    H --> K[Hybrid ranking]
+    I --> K
+    G --> L[Compare ranked source IDs]
+    H --> L
+    I --> L
+    K --> L
+```
+
+**1. Turn frames into records.** YOLO11s detects vehicles. ByteTrack associates detections across frames. The multi-clip pipeline keeps tracks with at least five observations and assigns a vehicle class by voting. The resulting index contains 389 car, 39 truck and 2 bus predictions. A track ID is local to its clip. One physical vehicle can produce multiple tracks.
+
+**2. Keep events separate from tracks.** On one selected road, the counting experiment recorded four downward crossings at frames 81, 156, 778 and 875. For example, “What happened to vehicle track 283 near the road line?” leads to event `uav0000268_05773_v-cross-0004` at frame 875. The 430-record search corpus uses a separate multi-video run. Its records describe track observations, not crossing counts.
+
+**3. Make the results inspectable.** Each track document contains the sequence, track number, predicted class, observation count, frame span and suggested review frame. SQLite supports precise filters. TF-IDF ranks text overlap. Hindsight retrieves related memories. Only known source IDs count as evidence. The first hybrid uses Qwen3 through Ollama to extract a filter, ranks eligible memory hits first and fills remaining slots from SQLite.
+
+**4. Test failure cases.** The evaluation includes repeated IDs, alternate wording, two-clip requests and questions such as “Who was driving the bus?” Driver identity and calibrated speed are outside the stored fields. An empty result is measured separately from finding a relevant source.
+
+## What the experiments showed
+
+### Can search recover a known record?
+
+The first benchmark used 36 answerable questions and four negative controls. A **hit** means at least one relevant source appeared in the first five results. Relevance comes from the predicted records. The benchmark measures retrieval, so a hit can still point to an incorrect visual prediction.
+
+| Method | Hits | Recall@5 | MRR@5 | Empty controls | Median query time |
+|---|---:|---:|---:|---:|---:|
+| TF-IDF | 32/36 | 69.0% | 0.875 | 2/4 | 1.25 ms |
+| Hindsight | 30/36 | 63.4% | 0.833 | 0/4 | 3.84 s |
+| Hybrid V1 | 21/36 | 52.9% | 0.583 | 4/4 | 4.86 s |
+
+Recall measures the share of relevant records retrieved per question. MRR rewards ranking the first relevant record near the top. Timings come from one local run and exclude indexing. The service calls include local HTTP overhead. [Inspect questions and reference IDs](evidence/questions.json) · [Inspect individual rankings](evidence/results.csv)
+
+**Debugging the 15 misses.** Hybrid V1 returned 12 empty lists and three off-target results. For example, a truck request returned a car. I replaced field extraction for known templates with explicit parsing and SQL constraints. In replay, Hybrid V2 recovered all 15 misses. SQL alone also reached 36/36. The repair used these questions during development, so this result establishes regression coverage. It does not demonstrate a benefit from adding memory to SQL.
+
+### What happens when a person asks differently?
+
+[![Top-five hit counts across 18 matched pairs of questions](assets/wording.png)](assets/wording.mp4)
+
+The [second test](evidence/test_questions.json) held the target records fixed and changed the language.
+
+| Wording | Example |
+|---|---|
+| Structured | Show track 209 in clip uav0000117_02622_v. |
+| Paraphrase | In uav0000117_02622_v, what did the tracker record for ID 209? |
+
+Hindsight kept 12 hits and missed the same six pairs. TF-IDF lost four hits. Hybrid V2 and the SQL baseline shared a strict parser that blocked all 18 paraphrases before retrieval. This identifies the parser as a point of failure in this implementation.
+
+Two further checks changed how I interpret the headline scores.
+
+- **Two clips in one question.** Hindsight and TF-IDF each found at least one relevant record for all three requests. None of the four methods returned evidence from both requested clips in its top five. A single hit can hide an incomplete answer.
+- **Six ambiguous or unsupported requests.** Both strict methods returned empty results for all six. Hindsight and TF-IDF returned candidates for every request. A useful interface should ask for a missing clip ID and explain when a requested field is unavailable.
+
+[Second-test counts](evidence/source_counts.csv) summarize the recorded live run. The complete live trace for this test is not bundled. Notebook 13 can check a locally generated trace against the snapshot. All tests share the same small corpus. Independent questions, new cameras and manual checks of the underlying detections are needed before deployment.
+
+## Where this could be used
+
+| Setting | Decision the system could support | What to validate first |
+|---|---|---|
+| Traffic operations | Find the frames behind an unusual directional count | Camera-specific line placement and missed crossings by direction |
+| Logistics yards | Review truck activity at a gate during a shift | Timestamps, duplicate tracks and performance at night |
+| Industrial safety | Queue clips where a vehicle may have entered a restricted zone | Site-specific zones, human review and false alarms per hour |
+| Video quality assurance | Compare search systems before changing a production index | Independent labels, response time and complete coverage across cameras |
+
+The current implementation is a batch research prototype. The next experiment would route exact IDs to SQL, use semantic retrieval for alternate wording, and reserve result slots for each requested clip. I would freeze the routing rules before testing on unseen footage and measure how often valid questions are incorrectly rejected.
+
+## Reproduce the analysis
+
+**Saved-run path.** Install the analysis packages and open notebooks 11–13 in order. Keep `LIVE = False` for offline use. Notebook 11 replays saved rankings, 12 runs the offline wording comparison, and 13 renders the recorded summary. The offline comparison does not call Hindsight.
+
+```bash
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+python -m pip install pandas numpy matplotlib scikit-learn jupyterlab ipykernel
+python -m jupyter lab
+```
+
+**Full vision path.** Install `python -m pip install -r requirements.txt` in the environment. The dependency list is unpinned. Supply the VisDrone2019-MOT validation split under `data/raw/VisDrone2019-MOT-val/` with `sequences/` and `annotations/`. Place YOLO11s weights at `models/yolo11s.pt`. Source footage, annotations, weights and local databases are excluded. Check upstream permissions before reusing data or models commercially.
+
+| Notebooks | Task | Output |
+|---|---|---|
+| [01](notebooks/01_Dataset_Analysis.ipynb) · [02](notebooks/02_Object_Detection.ipynb) | Inspect annotations and compare detector input sizes | Sequence and detection reports |
+| [03](notebooks/03_Object_Tracking.ipynb) · [04](notebooks/04_Vehicle_Counting.ipynb) | Track vehicles and audit a counting line | Annotated MP4 and crossing records |
+| [05](notebooks/05_Event_Database.ipynb) · [06](notebooks/06_Local_LLM.ipynb) | Store events and route English questions | SQLite, JSONL and intent checks |
+| [07](notebooks/07_Hindsight_Memory.ipynb) · [08](notebooks/08_Hybrid_AI_Query_Agent.ipynb) | Retain and retrieve events | Source-linked crossing queries |
+| [09](notebooks/09_Multi_Video_Processing.ipynb) · [10](notebooks/10_Retrieval_Benchmark.ipynb) | Build the multi-clip index and compare methods | Track documents and ranked results |
+| [11](notebooks/11_Error_Analysis_Hybrid_V2.ipynb) · [12](notebooks/12_Memory_Generalization_Test.ipynb) · [13](notebooks/13_Final_Research_Report.ipynb) | Diagnose errors and test wording changes | Replay, paired comparison and report |
+
+**Optional local services.** For the language and memory notebooks, start Ollama with `qwen3:4b` available on port 11434. Run Hindsight in Docker with its API bound to localhost port 8888, dashboard on 9999 and persistent storage. Configure its Ollama connection to reach the host from the container. The recorded run used Windows and Docker Desktop. Initial downloads require connectivity. Live comparisons use local services and send text records to memory.
+
+- In 07, set `WRITE = True` once to populate the crossing bank, then restore `False` for readback.
+- In 09, set `QUICK = False` for all frames. Notebook 10 reads the full export. Its default offline mode runs TF-IDF. Live mode imports text into a separate bank and checkpoints accepted IDs. Preserve the checkpoint with its bank to avoid repeat ingestion.
+- The audit targets snapshot `sv-benchmark-823cd8cab4762041-r1`. A fresh tracking run can change IDs or the bank digest. Keep fresh exports separate from the supplied snapshot and regenerate matching labels and rankings before comparing runs.
+
+---
+
+**Shakhzod Boymatov** · Computer vision, local AI systems and retrieval evaluation

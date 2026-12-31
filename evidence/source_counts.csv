@@ -1,0 +1,5 @@
+method,structured,paraphrase,multi,empty_controls
+Hindsight,12,12,3,0
+TF-IDF,14,10,3,0
+Hybrid V2,18,0,0,6
+SQL only,18,0,0,6
