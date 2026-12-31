@@ -1,25 +1,45 @@
-# SmartVision AI | Searchable traffic video
+# SmartVision AI | Vehicle Tracking & Video Search
 
-**Find a vehicle track, identify the frame to review, and check the evidence behind the result.**
+![Python](https://img.shields.io/badge/Python-306998?style=for-the-badge&logo=python&logoColor=white)
+![Computer Vision](https://img.shields.io/badge/Computer_Vision-0F766E?style=for-the-badge)
+![YOLO11s](https://img.shields.io/badge/YOLO11s-2354C6?style=for-the-badge)
+![ByteTrack](https://img.shields.io/badge/ByteTrack-B74913?style=for-the-badge)
+![Local LLM](https://img.shields.io/badge/Local_LLM-6D36B8?style=for-the-badge)
+![Semantic Search](https://img.shields.io/badge/Semantic_Search-174361?style=for-the-badge)
 
-A traffic analyst asks, *“In uav0000117_02622_v, what did the tracker record for ID 209?”* The relevant record points to **frame 172**. The tracker classified the object as a car and observed it in 90 frames between frames 108 and 198. A reviewer can go straight to that part of the clip to check the prediction.
+**Ask about a vehicle in English and find the frame to review.** SmartVision turns drone video into searchable vehicle records and tests how reliably different search methods find them.
+
+[Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
+
+| Video clips | Frames processed | Indexed tracks | Evaluation prompts |
+|---:|---:|---:|---:|
+| **7** | **2,846** | **430** | **85** |
 
 [![Track 209 highlighted among 84 track spans in one clip](assets/preview.gif)](assets/timeline.mp4)
 
-[Track timeline · MP4, 12 s](assets/timeline.mp4) · [Search comparison · MP4, 12 s](assets/wording.mp4) · [Offline demo](#try-it-locally) · [Research notebooks](notebooks/) · [Benchmark records](evidence/)
+[Track timeline · 12 s](assets/timeline.mp4) · [Search comparison · 12 s](assets/wording.mp4)
 
-Both videos visualize recorded results. The timeline shows first and last detections, including possible gaps. Notebook 03 generates an annotated video locally from the original frames.
+> **Query** — In uav0000117_02622_v, what did the tracker record for ID 209?
+>
+> **Evidence** — Predicted car · 90 observations · frames 108–198 · **review frame 172**
 
-| Input | Tracking output | Search index | Evaluation |
-|---|---|---|---|
-| 7 VisDrone clips | 24,551 tracked boxes | 430 track records | 40 development prompts |
-| 2,846 frames | 537 clip-local IDs | 6 clips with retained tracks | 45 wording and control prompts |
+The animation shows first-to-last detection spans. Gaps are possible. Both videos visualize saved results. [Notebook 03](notebooks/03_Object_Tracking.ipynb) renders the original footage with tracking overlays locally.
 
-## Why build this?
+## Engineering highlights
 
-An object detector draws boxes on frames. An analyst needs to know which clip contains an event, whether multiple detections belong to one track, and where to inspect the evidence. Repeated track numbers across videos make a search for “track 1” ambiguous. A text search can also return plausible records for a question the camera data cannot answer.
+| Challenge | Implementation | Evidence |
+|---|---|---|
+| Track IDs repeat across clips | Pair the clip ID with the local track ID | [430 searchable records](evidence/track_events.jsonl) |
+| A vehicle may appear in hundreds of frames | Store the observed span, class vote and a review frame | [Multi-video pipeline](notebooks/09_Multi_Video_Processing.ipynb) |
+| A query can return a convincing but incorrect match | Compare retrieved IDs with reference IDs and test unsupported requests | [120 saved rankings](evidence/results.csv) |
+| A change in wording can break search | Test 18 pairs of questions with identical target records | [Paired evaluation](notebooks/12_Memory_Generalization_Test.ipynb) |
 
-I built a local pipeline that preserves the link from each searchable record back to a clip and frame. Then I tested how often different search methods recover the intended source. **The most useful finding came from changing the wording of the same 18 requests.** A strict filter found a relevant source for all 18 templates and missed every paraphrase. Semantic memory recovered the same 12 requests under both wordings.
+**Key finding.** The strict SQL and Hybrid V2 parsers found a relevant record for 18/18 structured requests and 0/18 paraphrases. Hindsight retrieved the same 12/18 under both wordings. Testing the two formats separately exposed a weakness that the original benchmark missed.
+
+**Technology stack**  
+Vision · YOLO11s, ByteTrack, OpenCV, PyTorch  
+Storage and retrieval · SQLite, JSONL, TF-IDF, Hindsight  
+Local inference and evaluation · Qwen3 4B, Ollama, Docker, Jupyter, GitHub Actions
 
 ## Try it locally
 
@@ -39,6 +59,42 @@ Hybrid       21/36 hits   4/4 empty controls
 ```
 
 Try changing the track to 99999. The lookup reports that no retained record exists for that clip and ID. A missing record alone cannot tell us whether a vehicle was absent or the tracker missed it.
+
+## What the experiments showed
+
+### Can search recover a known record?
+
+The first benchmark used 36 answerable questions and four negative controls. A **hit** means at least one relevant source appeared in the first five results. Relevance comes from the predicted records. The benchmark measures retrieval, so a hit can still point to an incorrect visual prediction.
+
+| Method | Hits | Recall@5 | MRR@5 | Empty controls | Median query time |
+|---|---:|---:|---:|---:|---:|
+| TF-IDF | 32/36 | 69.0% | 0.875 | 2/4 | 1.25 ms |
+| Hindsight | 30/36 | 63.4% | 0.833 | 0/4 | 3.84 s |
+| Hybrid V1 | 21/36 | 52.9% | 0.583 | 4/4 | 4.86 s |
+
+Recall measures the share of relevant records retrieved per question. MRR rewards ranking the first relevant record near the top. Timings come from one local run and exclude indexing. The service calls include local HTTP overhead. [Inspect questions and reference IDs](evidence/questions.json) · [Inspect individual rankings](evidence/results.csv)
+
+**Debugging the 15 misses.** Hybrid V1 returned 12 empty lists and three off-target results. For example, a truck request returned a car. I replaced field extraction for known templates with explicit parsing and SQL constraints. In replay, Hybrid V2 recovered all 15 misses. SQL alone also reached 36/36. The repair used these questions during development, so this result establishes regression coverage. It does not demonstrate a benefit from adding memory to SQL.
+
+### What happens when a person asks differently?
+
+[![Top-five hit counts across 18 matched pairs of questions](assets/wording.png)](assets/wording.mp4)
+
+The 45-prompt [second test](evidence/test_questions.json) held the target records fixed and changed the language.
+
+| Wording | Example |
+|---|---|
+| Structured | Show track 209 in clip uav0000117_02622_v. |
+| Paraphrase | In uav0000117_02622_v, what did the tracker record for ID 209? |
+
+Hindsight kept 12 hits and missed the same six pairs. TF-IDF lost four hits. Hybrid V2 and the SQL baseline shared a strict parser that blocked all 18 paraphrases before retrieval. This identifies the parser as a point of failure in this implementation.
+
+Two further checks changed how I interpret the headline scores.
+
+- **Two clips in one question.** Hindsight and TF-IDF each found at least one relevant record for all three requests. None of the four methods returned evidence from both requested clips in its top five. A single hit can hide an incomplete answer.
+- **Six ambiguous or unsupported requests.** Both strict methods returned empty results for all six. Hindsight and TF-IDF returned candidates for every request. A useful interface should ask for a missing clip ID and explain when a requested field is unavailable.
+
+[Second-test counts](evidence/source_counts.csv) summarize the recorded live run. The complete live trace for this test is not bundled. Notebook 13 can check a locally generated trace against the snapshot. All tests share the same small corpus. Independent questions, new cameras and manual checks of the underlying detections are needed before deployment.
 
 ## How the system works
 
@@ -65,49 +121,13 @@ flowchart TD
     K --> L
 ```
 
-**1. Turn frames into records.** YOLO11s detects vehicles. ByteTrack associates detections across frames. The multi-clip pipeline keeps tracks with at least five observations and assigns a vehicle class by voting. The resulting index contains 389 car, 39 truck and 2 bus predictions. A track ID is local to its clip. One physical vehicle can produce multiple tracks.
+**1. Turn frames into records.** YOLO11s detects vehicles. ByteTrack associates detections across frames. The multi-clip pipeline keeps tracks with at least five observations and assigns a vehicle class by voting. Across seven clips, the tracker produced 24,551 tracked boxes and 537 clip-local IDs. Six clips contributed retained tracks. The resulting index contains 389 car, 39 truck and 2 bus predictions. A track ID is local to its clip. One physical vehicle can produce multiple tracks.
 
 **2. Keep events separate from tracks.** On one selected road, the counting experiment recorded four downward crossings at frames 81, 156, 778 and 875. For example, “What happened to vehicle track 283 near the road line?” leads to event `uav0000268_05773_v-cross-0004` at frame 875. The 430-record search corpus uses a separate multi-video run. Its records describe track observations, not crossing counts.
 
 **3. Make the results inspectable.** Each track document contains the sequence, track number, predicted class, observation count, frame span and suggested review frame. SQLite supports precise filters. TF-IDF ranks text overlap. Hindsight retrieves related memories. Only known source IDs count as evidence. The first hybrid uses Qwen3 through Ollama to extract a filter, ranks eligible memory hits first and fills remaining slots from SQLite.
 
 **4. Test failure cases.** The evaluation includes repeated IDs, alternate wording, two-clip requests and questions such as “Who was driving the bus?” Driver identity and calibrated speed are outside the stored fields. An empty result is measured separately from finding a relevant source.
-
-## What the experiments showed
-
-### Can search recover a known record?
-
-The first benchmark used 36 answerable questions and four negative controls. A **hit** means at least one relevant source appeared in the first five results. Relevance comes from the predicted records. The benchmark measures retrieval, so a hit can still point to an incorrect visual prediction.
-
-| Method | Hits | Recall@5 | MRR@5 | Empty controls | Median query time |
-|---|---:|---:|---:|---:|---:|
-| TF-IDF | 32/36 | 69.0% | 0.875 | 2/4 | 1.25 ms |
-| Hindsight | 30/36 | 63.4% | 0.833 | 0/4 | 3.84 s |
-| Hybrid V1 | 21/36 | 52.9% | 0.583 | 4/4 | 4.86 s |
-
-Recall measures the share of relevant records retrieved per question. MRR rewards ranking the first relevant record near the top. Timings come from one local run and exclude indexing. The service calls include local HTTP overhead. [Inspect questions and reference IDs](evidence/questions.json) · [Inspect individual rankings](evidence/results.csv)
-
-**Debugging the 15 misses.** Hybrid V1 returned 12 empty lists and three off-target results. For example, a truck request returned a car. I replaced field extraction for known templates with explicit parsing and SQL constraints. In replay, Hybrid V2 recovered all 15 misses. SQL alone also reached 36/36. The repair used these questions during development, so this result establishes regression coverage. It does not demonstrate a benefit from adding memory to SQL.
-
-### What happens when a person asks differently?
-
-[![Top-five hit counts across 18 matched pairs of questions](assets/wording.png)](assets/wording.mp4)
-
-The [second test](evidence/test_questions.json) held the target records fixed and changed the language.
-
-| Wording | Example |
-|---|---|
-| Structured | Show track 209 in clip uav0000117_02622_v. |
-| Paraphrase | In uav0000117_02622_v, what did the tracker record for ID 209? |
-
-Hindsight kept 12 hits and missed the same six pairs. TF-IDF lost four hits. Hybrid V2 and the SQL baseline shared a strict parser that blocked all 18 paraphrases before retrieval. This identifies the parser as a point of failure in this implementation.
-
-Two further checks changed how I interpret the headline scores.
-
-- **Two clips in one question.** Hindsight and TF-IDF each found at least one relevant record for all three requests. None of the four methods returned evidence from both requested clips in its top five. A single hit can hide an incomplete answer.
-- **Six ambiguous or unsupported requests.** Both strict methods returned empty results for all six. Hindsight and TF-IDF returned candidates for every request. A useful interface should ask for a missing clip ID and explain when a requested field is unavailable.
-
-[Second-test counts](evidence/source_counts.csv) summarize the recorded live run. The complete live trace for this test is not bundled. Notebook 13 can check a locally generated trace against the snapshot. All tests share the same small corpus. Independent questions, new cameras and manual checks of the underlying detections are needed before deployment.
 
 ## Where this could be used
 
