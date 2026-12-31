@@ -6,9 +6,18 @@
 
 **[Launch Live Demo](https://smartvision-ai-studio.streamlit.app/)** · [Watch demo (16 s)](reports/v3/SmartVision-V3-Demo.mp4) · [Read report (PDF)](reports/v3/SmartVision-V3-Report.pdf)
 
-Try a short, non-sensitive MP4 (up to 30 MB and 1080p). Select **Analyze video**, then **Ask & inspect → Find trucks**.
+## Interactive dashboard
 
-[Saved research dashboard](#interactive-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
+[![V3 Cloud • Vehicle intelligence studio with video upload and tracking settings](assets/studio-v3.webp)](https://smartvision-ai-studio.streamlit.app/)
+
+1. **Upload** a non-sensitive traffic video (up to 30 MB and 1080p). Start with 5 seconds.
+2. Select **Analyze video** and compare the original clip with the tracking overlay.
+3. Open **Ask & inspect** and choose **Find trucks** to review a matching frame when available.
+4. Use **Reports & files** to download the annotated MP4, PDF, CSV or evidence image.
+
+The cloud demo processes video on the server using CPU inference and SQLite search. Local Pro adds Qwen3 and Hindsight.
+
+[Saved research dashboard](#saved-research-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
 
 **VisDrone research benchmark**
 
@@ -65,11 +74,9 @@ video analysis searchable and verifiable.
 
 ---
 
-## Interactive dashboard
+## Saved research dashboard
 
-[Open the studio](https://smartvision-ai-studio.streamlit.app/) and select **Browse saved research** to see the dashboard below. Cloud uses CPU tracking and SQLite search with English commands. Qwen3 and Hindsight run in Local Pro.
-
-[![Browse saved VisDrone research in SmartVision](assets/dashboard.png)](https://smartvision-ai-studio.streamlit.app/)
+[Open the studio](https://smartvision-ai-studio.streamlit.app/) and select **Browse saved research** to explore the VisDrone benchmark without uploading a video.
 
 Explore 430 records, filter by clip and predicted class, and export the selected rows. Choose **Track explorer** and enter `Show track 209` in the first clip. Try `longest` or `trucks` to switch from exact IDs to a group. The benchmark panel compares saved rankings against reference IDs.
 
