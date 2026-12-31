@@ -1,5 +1,13 @@
 # SmartVision AI | Vehicle Tracking & Video Search
 
+[![Launch Live Demo](https://img.shields.io/badge/Launch_Live_Demo-DC3545?style=for-the-badge&logo=streamlit&logoColor=white)](https://smartvision-ai-studio.streamlit.app/)
+[![Watch demo](https://img.shields.io/badge/Watch_Demo_16s-155BA3?style=for-the-badge)](reports/v3/SmartVision-V3-Demo.mp4)
+[![Read report](https://img.shields.io/badge/Read_Report_PDF-08776A?style=for-the-badge)](reports/v3/SmartVision-V3-Report.pdf)
+
+**Upload a traffic clip, find a vehicle and inspect the frame behind the result.**
+
+[Open the video studio](https://smartvision-ai-studio.streamlit.app/) · Try a short, non-sensitive MP4 (up to 30 MB and 1080p). Select **Analyze video**, then **Ask & inspect → Find trucks**. Download the annotated video, PDF, CSV or evidence image.
+
 ![Streamlit](https://img.shields.io/badge/Streamlit-B53545?style=for-the-badge&logo=streamlit&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-306998?style=for-the-badge&logo=python&logoColor=white)
 ![Computer Vision](https://img.shields.io/badge/Computer_Vision-0F766E?style=for-the-badge)
@@ -8,9 +16,9 @@
 ![Local LLM](https://img.shields.io/badge/Local_LLM-6D36B8?style=for-the-badge)
 ![Semantic Search](https://img.shields.io/badge/Semantic_Search-174361?style=for-the-badge)
 
-**Ask about a vehicle in English and find the frame to review.** SmartVision turns drone video into searchable vehicle records and tests how reliably different search methods find them.
+[Saved research dashboard](#interactive-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
 
-[Launch dashboard](#interactive-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
+**VisDrone research benchmark**
 
 | Video clips | Frames processed | Indexed tracks | Evaluation prompts |
 |---:|---:|---:|---:|
@@ -19,7 +27,7 @@
 
 ---
 
-## 🚀 V3 — Hybrid AI Assistant
+## V3 — Hybrid AI Assistant · Local Pro
 
 ![Hybrid AI](https://img.shields.io/badge/Hybrid_AI-6D28D9?style=for-the-badge)
 ![Hindsight](https://img.shields.io/badge/Hindsight_Memory-0F766E?style=for-the-badge)
@@ -73,9 +81,11 @@ video analysis searchable and verifiable.
 
 ---
 
-[![SmartVision interactive dashboard](assets/dashboard.png)](#interactive-dashboard)
-
 ## Interactive dashboard
+
+[Open the studio](https://smartvision-ai-studio.streamlit.app/) and select **Browse saved research** to see the dashboard below. Cloud uses CPU tracking and SQLite search with English commands. Qwen3 and Hindsight run in Local Pro.
+
+[![Browse saved VisDrone research in SmartVision](assets/dashboard.png)](https://smartvision-ai-studio.streamlit.app/)
 
 Explore 430 records, filter by clip and predicted class, and export the selected rows. Choose **Track explorer** and enter `Show track 209` in the first clip. Try `longest` or `trucks` to switch from exact IDs to a group. The benchmark panel compares saved rankings against reference IDs.
 
@@ -95,7 +105,7 @@ $env:VISDRONE_SEQUENCES = "C:\PROJECTS\SmartVision-AI\data\raw\VisDrone2019-MOT-
 
 The dashboard uses fixed search commands and saved predictions. It runs without a GPU or live model services. The 24,327 observations belong to retained tracks. The full 24,551 tracked boxes also include shorter tracks. Run `python test_dashboard.py` in the dashboard environment to check filters and navigation.
 
-For Streamlit Community Cloud select `app.py` at the repository root and Python 3.12. Install the separate research dependencies only for the notebooks.
+For Streamlit Community Cloud use Python 3.12 and select `studio/app.py` for video uploads or the root `app.py` for saved research only. Install the separate research dependencies only for the notebooks.
 
 ### Track timeline
 
