@@ -1,20 +1,12 @@
 # SmartVision AI | Vehicle Tracking & Video Search
 
-[![Launch Live Demo](https://img.shields.io/badge/Launch_Live_Demo-DC3545?style=for-the-badge&logo=streamlit&logoColor=white)](https://smartvision-ai-studio.streamlit.app/)
-[![Watch demo](https://img.shields.io/badge/Watch_Demo_16s-155BA3?style=for-the-badge)](reports/v3/SmartVision-V3-Demo.mp4)
-[![Read report](https://img.shields.io/badge/Read_Report_PDF-08776A?style=for-the-badge)](reports/v3/SmartVision-V3-Report.pdf)
+![Computer Vision](https://img.shields.io/badge/Computer_Vision-116766?style=flat-square) ![ByteTrack](https://img.shields.io/badge/ByteTrack-2459A5?style=flat-square) ![Multi-Object Tracking](https://img.shields.io/badge/Multi--Object_Tracking-194565?style=flat-square) ![RAG](https://img.shields.io/badge/RAG-6447A0?style=flat-square) ![Hindsight](https://img.shields.io/badge/Hindsight-116766?style=flat-square) ![Video Analytics](https://img.shields.io/badge/Video_Analytics-2459A5?style=flat-square)
 
 **Upload a traffic clip, find a vehicle and inspect the frame behind the result.**
 
-[Open the video studio](https://smartvision-ai-studio.streamlit.app/) · Try a short, non-sensitive MP4 (up to 30 MB and 1080p). Select **Analyze video**, then **Ask & inspect → Find trucks**. Download the annotated video, PDF, CSV or evidence image.
+**[Launch Live Demo](https://smartvision-ai-studio.streamlit.app/)** · [Watch demo (16 s)](reports/v3/SmartVision-V3-Demo.mp4) · [Read report (PDF)](reports/v3/SmartVision-V3-Report.pdf)
 
-![Streamlit](https://img.shields.io/badge/Streamlit-B53545?style=for-the-badge&logo=streamlit&logoColor=white)
-![Python](https://img.shields.io/badge/Python-306998?style=for-the-badge&logo=python&logoColor=white)
-![Computer Vision](https://img.shields.io/badge/Computer_Vision-0F766E?style=for-the-badge)
-![YOLO11s](https://img.shields.io/badge/YOLO11s-2354C6?style=for-the-badge)
-![ByteTrack](https://img.shields.io/badge/ByteTrack-B74913?style=for-the-badge)
-![Local LLM](https://img.shields.io/badge/Local_LLM-6D36B8?style=for-the-badge)
-![Semantic Search](https://img.shields.io/badge/Semantic_Search-174361?style=for-the-badge)
+Try a short, non-sensitive MP4 (up to 30 MB and 1080p). Select **Analyze video**, then **Ask & inspect → Find trucks**.
 
 [Saved research dashboard](#interactive-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
 
@@ -28,14 +20,6 @@
 ---
 
 ## V3 — Hybrid AI Assistant · Local Pro
-
-![Hybrid AI](https://img.shields.io/badge/Hybrid_AI-6D28D9?style=for-the-badge)
-![Hindsight](https://img.shields.io/badge/Hindsight_Memory-0F766E?style=for-the-badge)
-![Qwen3](https://img.shields.io/badge/Qwen3_LLM-7C3AED?style=for-the-badge)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite)
-![Tests](https://img.shields.io/badge/Offline_Tests-10%2F10_Passed-16A34A?style=for-the-badge)
-
-**Upload a traffic video. Ask questions in natural language. Get answers backed by visual evidence.**
 
 SmartVision V3 combines computer vision, local language models,
 semantic memory and structured database retrieval to make traffic
