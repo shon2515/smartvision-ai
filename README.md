@@ -1,5 +1,6 @@
 # SmartVision AI | Vehicle Tracking & Video Search
 
+![Streamlit](https://img.shields.io/badge/Streamlit-B53545?style=for-the-badge&logo=streamlit&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-306998?style=for-the-badge&logo=python&logoColor=white)
 ![Computer Vision](https://img.shields.io/badge/Computer_Vision-0F766E?style=for-the-badge)
 ![YOLO11s](https://img.shields.io/badge/YOLO11s-2354C6?style=for-the-badge)
@@ -9,11 +10,94 @@
 
 **Ask about a vehicle in English and find the frame to review.** SmartVision turns drone video into searchable vehicle records and tests how reliably different search methods find them.
 
-[Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
+[Launch dashboard](#interactive-dashboard) · [Run the offline demo](#try-it-locally) · [See the benchmarks](#what-the-experiments-showed) · [Explore the architecture](#how-the-system-works) · [Browse 13 notebooks](notebooks/)
 
 | Video clips | Frames processed | Indexed tracks | Evaluation prompts |
 |---:|---:|---:|---:|
 | **7** | **2,846** | **430** | **85** |
+
+
+---
+
+## 🚀 V3 — Hybrid AI Assistant
+
+![Hybrid AI](https://img.shields.io/badge/Hybrid_AI-6D28D9?style=for-the-badge)
+![Hindsight](https://img.shields.io/badge/Hindsight_Memory-0F766E?style=for-the-badge)
+![Qwen3](https://img.shields.io/badge/Qwen3_LLM-7C3AED?style=for-the-badge)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite)
+![Tests](https://img.shields.io/badge/Offline_Tests-10%2F10_Passed-16A34A?style=for-the-badge)
+
+**Upload a traffic video. Ask questions in natural language. Get answers backed by visual evidence.**
+
+SmartVision V3 combines computer vision, local language models,
+semantic memory and structured database retrieval to make traffic
+video analysis searchable and verifiable.
+
+[![SmartVision V3 Demo](reports/v3/preview.gif)](reports/v3/SmartVision-V3-Demo.mp4)
+
+### 🎬 Demo & Performance Evaluation
+
+| Resource | Access |
+|---|---|
+| 🎥 Video Demonstration | [Watch Demo](reports/v3/SmartVision-V3-Demo.mp4) |
+| 📊 Interactive Report | [Download HTML](reports/v3/SmartVision-V3-Report.html) |
+| 📄 Performance Report | [View PDF](reports/v3/SmartVision-V3-Report.pdf) |
+| 🧪 Evaluation Results | [View Test Results](reports/v3/checks.json) |
+| 🔬 Technical Documentation | [Explore V3](reports/v3/README.md) |
+
+### Key Capabilities
+
+- **Vehicle Detection** — Identify vehicles using YOLO11s.
+- **Multi-Object Tracking** — Track vehicles across video frames.
+- **Natural Language Search** — Ask questions using local Qwen3.
+- **Semantic Memory** — Retrieve related records using Hindsight.
+- **Hybrid Retrieval** — Filter semantic results using SQLite.
+- **Visual Evidence** — Inspect the frame supporting each match.
+- **Automated Reporting** — Export PDF, CSV and annotated videos.
+
+### Performance Highlights
+
+| Evaluation | Result |
+|---|---:|
+| Offline functional tests | **10/10 passed** |
+| Street video frames | 168 |
+| Highway video frames | 899 |
+| Highway track IDs | 123 |
+| Retained highway tracks | 79 |
+| Hybrid query latency — street example | 581.7 ms |
+| SQLite fallback latency — highway example | 43.6 ms |
+
+> Evaluation results are based on selected video samples and
+> recorded predictions. Query timings represent individual
+> observations. Offline tests measure functional correctness.
+
+---
+
+[![SmartVision interactive dashboard](assets/dashboard.png)](#interactive-dashboard)
+
+## Interactive dashboard
+
+Explore 430 records, filter by clip and predicted class, and export the selected rows. Choose **Track explorer** and enter `Show track 209` in the first clip. Try `longest` or `trucks` to switch from exact IDs to a group. The benchmark panel compares saved rankings against reference IDs.
+
+Run from the repository root with Python 3.12 in PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Optional local frame review uses the original validation split. Set the variable below to the folder containing the clip directories before starting Streamlit. Keep private footage off public deployments.
+
+```powershell
+$env:VISDRONE_SEQUENCES = "C:\PROJECTS\SmartVision-AI\data\raw\VisDrone2019-MOT-val\sequences"
+```
+
+The dashboard uses fixed search commands and saved predictions. It runs without a GPU or live model services. The 24,327 observations belong to retained tracks. The full 24,551 tracked boxes also include shorter tracks. Run `python test_dashboard.py` in the dashboard environment to check filters and navigation.
+
+For Streamlit Community Cloud select `app.py` at the repository root and Python 3.12. Install the separate research dependencies only for the notebooks.
+
+### Track timeline
 
 [![Track 209 highlighted among 84 track spans in one clip](assets/preview.gif)](assets/timeline.mp4)
 
@@ -152,7 +236,7 @@ python -m pip install pandas numpy matplotlib scikit-learn jupyterlab ipykernel
 python -m jupyter lab
 ```
 
-**Full vision path.** Install `python -m pip install -r requirements.txt` in the environment. The dependency list is unpinned. Supply the VisDrone2019-MOT validation split under `data/raw/VisDrone2019-MOT-val/` with `sequences/` and `annotations/`. Place YOLO11s weights at `models/yolo11s.pt`. Source footage, annotations, weights and local databases are excluded. Check upstream permissions before reusing data or models commercially.
+**Full vision path.** Install `python -m pip install -r requirements-research.txt` in the environment. The dependency list is unpinned. Supply the VisDrone2019-MOT validation split under `data/raw/VisDrone2019-MOT-val/` with `sequences/` and `annotations/`. Place YOLO11s weights at `models/yolo11s.pt`. Source footage, annotations, weights and local databases are excluded. Check upstream permissions before reusing data or models commercially.
 
 | Notebooks | Task | Output |
 |---|---|---|

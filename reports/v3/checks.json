@@ -1,0 +1,148 @@
+[
+  {
+    "question": "How many vehicles were detected?",
+    "expected": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "actual": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "phrase": "7 predicted vehicle tracks",
+    "answer": "7 predicted vehicle tracks in the retained records.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Count cars",
+    "expected": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "actual": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "phrase": "6 predicted car tracks",
+    "answer": "6 predicted car tracks in the retained records.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Count trucks",
+    "expected": [
+      3
+    ],
+    "actual": [
+      3
+    ],
+    "phrase": "1 predicted truck track",
+    "answer": "1 predicted truck track in the retained records.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Count buses",
+    "expected": [],
+    "actual": [],
+    "phrase": "0 predicted bus tracks",
+    "answer": "0 predicted bus tracks in the retained records.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Count motorcycles",
+    "expected": [],
+    "actual": [],
+    "phrase": "0 predicted motorcycle tracks",
+    "answer": "0 predicted motorcycle tracks in the retained records.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Which vehicle appeared in the most frames?",
+    "expected": [
+      3
+    ],
+    "actual": [
+      3
+    ],
+    "phrase": "Review frame 142",
+    "answer": "Track 3 was classified as a truck. It appeared in 168 frames between frames 1 and 168. Review frame 142.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "Find observations related to trucks.",
+    "expected": [
+      3
+    ],
+    "actual": [
+      3
+    ],
+    "phrase": "Review frame 142",
+    "answer": "Track 3 was classified as a truck. It appeared in 168 frames between frames 1 and 168. Review frame 142.",
+    "source": "SQLite fallback \u00b7 memory unavailable or not indexed",
+    "passed": true
+  },
+  {
+    "question": "Find observations related to cars.",
+    "expected": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "actual": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "phrase": "6 matching tracks",
+    "answer": "6 matching tracks \u00b7 car 6",
+    "source": "SQLite fallback \u00b7 memory unavailable or not indexed",
+    "passed": true
+  },
+  {
+    "question": "Show track 145",
+    "expected": [],
+    "actual": [],
+    "phrase": "No matching retained track",
+    "answer": "No matching retained track in this clip.",
+    "source": "SQLite",
+    "passed": true
+  },
+  {
+    "question": "What was the average vehicle speed?",
+    "expected": [],
+    "actual": [],
+    "phrase": "I can check track IDs",
+    "answer": "I can check track IDs, classes, counts and observation spans. Try Count cars or Show track 3.",
+    "source": "Scope check",
+    "passed": true
+  }
+]

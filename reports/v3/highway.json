@@ -1,0 +1,18 @@
+[
+  {
+    "question": "Find observations related to trucks.",
+    "engine": "SQLite fallback \u00b7 memory unavailable or not indexed",
+    "answer": "7 matching tracks \u00b7 truck 7",
+    "ids": [
+      45,
+      70,
+      115,
+      143,
+      145,
+      212,
+      227
+    ],
+    "memory": [],
+    "elapsed_ms": 43.6
+  }
+]
